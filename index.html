@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>個人財務追蹤器</title>
+    <meta name="description" content="追蹤收入與支出，區分需要與想要的個人財務管理工具">
+    <meta name="theme-color" content="#4facfe">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+</head>
+<body>
+    <!-- 導航欄 -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fas fa-wallet"></i>
+            <h1>財務追蹤器</h1>
+        </div>
+        <div class="nav-actions">
+            <button id="exportBtn" title="導出數據">
+                <i class="fas fa-download"></i>
+            </button>
+            <input type="file" id="importFile" accept=".json" hidden>
+            <button id="importBtn" title="導入數據">
+                <i class="fas fa-upload"></i>
+            </button>
+            <button id="settingsBtn" title="設定">
+                <i class="fas fa-cog"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 儀表板 -->
+        <section class="dashboard" id="dashboard">
+            <div class="stats-grid">
+                <div class="stat-card primary">
+                    <div class="stat-icon">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>總餘額</h3>
+                        <p class="stat-value" id="totalBalance">$0.00</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card success">
+                    <div class="stat-icon">
+                        <i class="fas fa-arrow-up"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>本月收入</h3>
+                        <p class="stat-value" id="monthlyIncome">$0.00</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card danger">
+                    <div class="stat-icon">
+                        <i class="fas fa-arrow-down"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>本月支出</h3>
+                        <p class="stat-value" id="monthlyExpense">$0.00</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card warning">
+                    <div class="stat-icon">
+                        <i class="fas fa-percentage"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>儲蓄率</h3>
+                        <p class="stat-value" id="savingsRate">0%</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 快速操作 -->
+            <div class="quick-actions">
+                <button class="action-btn" onclick="showSection('add-transaction')">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>新增交易</span>
+                </button>
+                <button class="action-btn" onclick="showSection('transactions')">
+                    <i class="fas fa-list"></i>
+                    <span>檢視記錄</span>
+                </button>
+                <button class="action-btn" onclick="showSection('budgets')">
+                    <i class="fas fa-chart-pie"></i>
+                    <span>預算管理</span>
+                </button>
+                <button class="action-btn" onclick="showSection('reports')">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>財務報告</span>
+                </button>
+            </div>
+
+            <!-- 最近交易 -->
+            <div class="recent-transactions">
+                <h2><i class="fas fa-history"></i> 最近交易</h2>
+                <div id="recentTransactionsList">
+                    <div class="empty-state">
+                        <i class="fas fa-receipt"></i>
+                        <p>尚無交易記錄</p>
+                        <button onclick="showSection('add-transaction')" class="btn-primary">
+                            新增第一筆交易
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 新增交易 -->
+        <section class="section" id="add-transaction" style="display: none;">
+            <div class="section-header">
+                <h2><i class="fas fa-plus-circle"></i> 新增交易</h2>
+                <button class="btn-back" onclick="showSection('dashboard')">
+                    <i class="fas fa-arrow-left"></i> 返回
+                </button>
+            </div>
+            
+            <div class="form-container">
+                <div class="form-group">
+                    <label for="transType">交易類型</label>
+                    <div class="type-selector">
+                        <button class="type-btn active" data-type="income" onclick="selectType('income')">
+                            <i class="fas fa-money-bill-wave"></i>
+                            <span>收入</span>
+                        </button>
+                        <button class="type-btn" data-type="need" onclick="selectType('need')">
+                            <i class="fas fa-home"></i>
+                            <span>必要支出</span>
+                        </button>
+                        <button class="type-btn" data-type="want" onclick="selectType('want')">
+                            <i class="fas fa-gamepad"></i>
+                            <span>想要支出</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="amount">
+                        <i class="fas fa-dollar-sign"></i> 金額
+                    </label>
+                    <input type="number" id="amount" step="0.01" min="0" placeholder="0.00" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="category">
+                        <i class="fas fa-tag"></i> 類別
+                    </label>
+                    <div class="category-selector">
+                        <select id="categorySelect" onchange="document.getElementById('customCategory').value = this.value">
+                            <option value="">選擇類別</option>
+                            <option value="薪資">薪資</option>
+                            <option value="飲食">飲食</option>
+                            <option value="交通">交通</option>
+                            <option value="房租">房租</option>
+                            <option value="娛樂">娛樂</option>
+                            <option value="購物">購物</option>
+                            <option value="醫療">醫療</option>
+                            <option value="投資">投資</option>
+                            <option value="其他">其他</option>
+                        </select>
+                        <input type="text" id="customCategory" placeholder="或輸入新類別">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">
+                        <i class="fas fa-edit"></i> 描述
+                    </label>
+                    <textarea id="description" rows="3" placeholder="交易描述..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="date">
+                        <i class="fas fa-calendar"></i> 日期
+                    </label>
+                    <input type="date" id="date" value="">
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="showSection('dashboard')">
+                        取消
+                    </button>
+                    <button type="button" class="btn-primary" onclick="addTransaction()">
+                        <i class="fas fa-save"></i> 儲存交易
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 交易記錄 -->
+        <section class="section" id="transactions" style="display: none;">
+            <div class="section-header">
+                <h2><i class="fas fa-list"></i> 交易記錄</h2>
+                <div class="header-actions">
+                    <div class="filter-group">
+                        <select id="filterType" onchange="filterTransactions()">
+                            <option value="all">所有類型</option>
+                            <option value="income">收入</option>
+                            <option value="expense">支出</option>
+                        </select>
+                        <select id="filterMonth" onchange="filterTransactions()">
+                            <option value="all">所有月份</option>
+                        </select>
+                    </div>
+                    <button class="btn-back" onclick="showSection('dashboard')">
+                        <i class="fas fa-arrow-left"></i> 返回
+                    </button>
+                </div>
+            </div>
+
+            <div class="transactions-list" id="transactionsList">
+                <!-- 交易記錄會動態載入 -->
+            </div>
+        </section>
+
+        <!-- 預算管理 -->
+        <section class="section" id="budgets" style="display: none;">
+            <div class="section-header">
+                <h2><i class="fas fa-chart-pie"></i> 預算管理</h2>
+                <button class="btn-back" onclick="showSection('dashboard')">
+                    <i class="fas fa-arrow-left"></i> 返回
+                </button>
+            </div>
+
+            <div class="budget-controls">
+                <div class="form-group">
+                    <label for="budgetCategory">類別</label>
+                    <input type="text" id="budgetCategory" list="budgetCategories" placeholder="選擇或輸入類別">
+                    <datalist id="budgetCategories">
+                        <!-- 動態生成 -->
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label for="budgetAmount">每月預算</label>
+                    <input type="number" id="budgetAmount" step="0.01" min="0" placeholder="0.00">
+                </div>
+                <button class="btn-primary" onclick="addBudget()">
+                    <i class="fas fa-plus"></i> 設定預算
+                </button>
+            </div>
+
+            <div class="budgets-grid" id="budgetsGrid">
+                <!-- 預算卡片會動態載入 -->
+            </div>
+        </section>
+
+        <!-- 財務報告 -->
+        <section class="section" id="reports" style="display: none;">
+            <div class="section-header">
+                <h2><i class="fas fa-chart-bar"></i> 財務報告</h2>
+                <div class="header-actions">
+                    <select id="reportPeriod" onchange="updateReport()">
+                        <option value="month">本月</option>
+                        <option value="quarter">本季</option>
+                        <option value="year">本年</option>
+                        <option value="all">全部</option>
+                    </select>
+                    <button class="btn-back" onclick="showSection('dashboard')">
+                        <i class="fas fa-arrow-left"></i> 返回
+                    </button>
+                </div>
+            </div>
+
+            <div class="report-stats">
+                <div class="stat-item">
+                    <div class="stat-label">收入 vs 支出</div>
+                    <div class="stat-bar">
+                        <div class="bar-income" id="incomeBar"></div>
+                        <div class="bar-expense" id="expenseBar"></div>
+                    </div>
+                    <div class="stat-numbers">
+                        <span class="income">收入: <span id="incomeTotal">$0</span></span>
+                        <span class="expense">支出: <span id="expenseTotal">$0</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-container">
+                <div class="chart-card">
+                    <h3>收支趨勢</h3>
+                    <canvas id="trendChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>支出分類</h3>
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+
+            <div class="report-details">
+                <div class="detail-card">
+                    <h3><i class="fas fa-lightbulb"></i> 財務建議</h3>
+                    <div id="financialAdvice">
+                        <p>開始記錄您的交易以獲得個性化建議</p>
+                    </div>
+                </div>
+                
+                <div class="detail-card">
+                    <h3><i class="fasfa-filter"></i> 詳細分析</h3>
+                    <div id="detailedAnalysis">
+                        <!-- 分析內容會動態載入 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 通知 -->
+    <div id="notification" class="notification hidden">
+        <span id="notificationMessage"></span>
+    </div>
+
+    <!-- 加載指示器 -->
+    <div id="loading" class="loading hidden">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- 腳本 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="data-manager.js"></script>
+    <script src="budget-manager.js"></script>
+    <script src="finance-chart.js"></script>
+    <script src="export-import.js"></script>
+    <script src="app.js"></script>
+    
+    <!-- 註冊 Service Worker -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js')
+                .then(reg => console.log('Service Worker 註冊成功'))
+                .catch(err => console.log('Service Worker 註冊失敗:', err));
+        }
+    </script>
+</body>
+</html>
